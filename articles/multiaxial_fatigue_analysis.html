@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fatigue Analysis under multi-axial stresses</title>
+    <script>
+    window.MathJax = {
+        tex: {
+        inlineMath: [['$', '$'], ['\\(', '\\)']],
+        displayMath: [['$$', '$$'], ['\\[', '\\]']],
+        processEscapes: true
+        }
+    };
+    </script>
+    <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+</head>
+
+<body>
+
+    <hr>
+    <p><a href="../index.html">&larr; Back to main page</a></p>
+
+    <h1 id="fatigue-analysis">Fatigue Analysis under multi-axial stresses</h1>
+    Fatigue describes the progressive deterioration of a material's structural properties under cyclic or fluctuating stresses. Although each stress cycle is individually insufficient to cause rupture, repeated cycles can reduce strength and eventually lead to crack initiation or fracture. Using Rainflow counting, engineers can identify stress cycles from a complex stress history and estimate their contribution to total damage. However, it is unclear how to apply this method to multiaxial stress states, where the stress tensor has multiple non-zero components. This article demonstrates the process of fatigue analysis under multiaxial stresses.
+
+    <h2 id="fatigue-crack-mechanism">Fatigue crack mechanism under multiaxial stresses</h2>
+    Under multiaxial loading, fatigue damage results from combined normal and shear stresses rather than a single scalar stress history. Let's assume principal stress directions remain fixed under proportional loading. We will discuss about non-proportional loading in some other article. Damage usually begins at a surface or internal defect, notch, weld, inclusion, or grain boundary where cyclic strain concentrates. Repeated dislocation motion creates persistent slip bands and microscopic intrusions and extrusions; an intrusion acts as a small notch and promotes further strain concentration until a microscopic crack separates from the surface. In ductile materials, cyclic shear commonly produces a shear or Stage I crack (<em>discussed later</em>) on the plane with the largest cyclic shear strain or stress. Notches and other stress concentrations can also promote crack growth normal to the highest principal stress.
+
+    <h3>Effect of normal and shear stresses</h3>
+    For an arbitrary plane with normal direction $\mathbf{n}$, the traction is obtained from the stress tensor $\mathbf{\sigma}$ as: $\mathbf{t}(\mathbf{n}) = \mathbf{\sigma}\mathbf{n}$. The normal stress acting on the plane is $\sigma_\mathrm{n} = \mathbf{n}^{\mathsf{T}}\mathbf{\sigma}\mathbf{n}$, and the resolved shear stress is $\tau_\mathrm{n} = \lVert \mathbf{t} - \sigma_\mathrm{n}\mathbf{n} \rVert$. These quantities are used to identify critical planes during the cycle. Normal stresses control crack opening and closure, whereas shear stresses control local slip and can cause crack surfaces to slide relative to one another. An important feature of multiaxial fatigue is that hydrostatic stress does not directly drive slip in the same way as deviatoric stress. The stress tensor can therefore be separated into a mean volumetric part and a deviatoric part: $\boldsymbol{\sigma} = \sigma_\mathrm{m}\mathbf{I} + \mathbf{s}$, $\sigma_\mathrm{m} = \frac{1}{3}\operatorname{tr}(\boldsymbol{\sigma})$. Here, $\mathbf{s}$ represents the deviatoric stress responsible for distortion and plastic slip. In ductile metals, crack initiation is consequently often associated with the equivalent deviatoric strain or with a critical shear plane. However, tensile normal stresses can open surface defects and microcracks, which can make the same critical plane more damaging than shear alone would suggest.
+
+    <figure style="text-align: center;">
+        <img src="../images/multiaxial_fatigue_analysis/multi_fatigue_01.png" width="25%" style="display: block; margin: 0 auto;">
+        <figcaption><strong>Figure 1:</strong> Normal and shear stresses </figcaption>
+    </figure>
+
+    <h3>Critical-plane concept</h3>
+    The critical-plane approach evaluates fatigue damage on candidate planes rather than assigning damage to only a uniaxial stress component. The damage parameter is commonly based on a combination of normal-strain or normal-stress range and shear-strain or shear-stress range on the same plane. The plane having the largest damage, or the largest predicted crack-driving parameter, is considered the most likely initiation plane. Under in-phase proportional loading, the normal and shear stresses acting on a plane often reach their extreme values simultaneously.
+
+    <figure style="text-align: center;">
+        <img src="../images/multiaxial_fatigue_analysis/multi_fatigue_02.png" width="25%" style="display: block; margin: 0 auto;">
+        <figcaption><strong>Figure 2:</strong> Critical-plane in a welded joint </figcaption>
+    </figure>
+
+    <h3>Crack propagation</h3>
+    After a defect has grown to a size of several grains or is detected by inspection, crack propagation becomes controlled increasingly by the local stress intensity field at the crack tip. The three basic crack modes are:
+    <ul>
+      <li><strong>Mode I:</strong> opening normal to the crack plane, driven primarily by tensile normal stress;</li>
+      <li><strong>Mode II:</strong> in-plane sliding, driven by shear stress parallel to the crack front;</li>
+      <li><strong>Mode III:</strong> out-of-plane or tearing shear, which is especially relevant for torsional loading.</li>
+    </ul>
+
+    <figure style="text-align: center;">
+        <img src="../images/multiaxial_fatigue_analysis/multi_fatigue_03.png" width="25%" style="display: block; margin: 0 auto;">
+        <figcaption><strong>Figure 3:</strong> Crack propagation modes </figcaption>
+    </figure>
+
+    <h3>Crack closure and mean stress</h3>
+    Crack faces may touch during part of the cycle, reducing the effective stress intensity range. Compression limits crack opening, while tensile mean stress promotes opening and growth; therefore, multiaxial mean stresses should be evaluated on the relevant crack plane rather than only through hydrostatic stress.
+
+    <h2 id="multiaxial-fatigue-algorithms">Multiaxial fatigue algorithms</h2>
+    In order to extend conventional stress-life and strain-life approaches to multiaxial stress states, incorporating critical planes or equivalent parameters to represent cyclic normal and shear effects, there are generally two approaches: 
+    <ul>
+        <li><strong>Stress-based methods</strong>: Uses stress tensors to evaluate fatigue damage; usually suitable for high-cycle fatigue, where plastic deformation is negligible. Equivalent-stress approaches, such as von Mises or Tresca, are simple, but they may not distinguish opening and shear mechanisms. Criteria that retain the stress tensor, including Sines and Crossland, combine the equivalent alternating stress with hydrostatic or mean stress. The Findley criterion uses critical-plane shear stress together with a normal stress contribution: $\max\left(\frac{\Delta\tau_\mathrm{n}}{2}+\mathrm{k}\,\sigma_{\mathrm{n},\max}\right)$. Here, $\Delta\tau_\mathrm{n}$ is the resolved shear-stress range, $\sigma_{\mathrm{n},\max}$ is the maximum normal stress on the candidate plane, and $\mathrm{k}$ is a material parameter. These methods are often useful for nominally elastic, proportional loading.</li>
+        <li><strong>Strain-based methods</strong>: Uses strain tensors to evaluate fatigue damage; preferred for low-cycle fatigue, where local yielding is significant. Critical-plane models combine cyclic shear strain with normal strain or stress to capture slip, crack opening, and surface effects. Common approaches include the Brown-Miller and Fatemi-Socie parameters: $\mathrm{P}_{\mathrm{BM}}=\frac{\Delta\gamma}{2}+s\,\frac{\Delta\epsilon_\mathrm{n}}{2}$ , $\mathrm{P}_{\mathrm{FS}}=\frac{\Delta\gamma}{2}\left(1+\mathrm{k}\frac{\sigma_{\mathrm{n},\max}}{\sigma_\mathrm{y}}\right).$ Here, $\Delta\gamma/2$ is the shear-strain amplitude, $\Delta\epsilon_\mathrm{n}/2$ is the normal-strain amplitude, $\sigma_{\mathrm{n},\max}$ is the maximum normal stress, and $\mathrm{s}$ and $\mathrm{k}$ are material parameters. The appropriate method depends on the material, loading state, stress concentration, and whether the proportional or non-proportional response is dominant.</li>
+    </ul>
+
+
+    <hr>
+    <p>&copy; Sayan Batabyal - 2026</p>
+</body>
+
+</html>
