@@ -59,28 +59,6 @@
     <h3>Crack closure and mean stress</h3>
     Crack faces may touch during part of the cycle, reducing the effective stress intensity range. Compression limits crack opening, while tensile mean stress promotes opening and growth; therefore, multiaxial mean stresses should be evaluated on the relevant crack plane rather than only through hydrostatic stress.
 
-    <h2 id="multiaxial-fatigue-algorithms">Multiaxial fatigue algorithms</h2>
-    In order to extend conventional stress-life and strain-life approaches to multiaxial stress states, incorporating critical planes or equivalent parameters to represent cyclic normal and shear effects, there are generally two approaches: 
-    <ul>
-        <li><strong>Stress-based methods</strong>: Uses stress tensors to evaluate fatigue damage; usually suitable for high-cycle fatigue, where plastic deformation is negligible. These methods are often useful for nominally elastic, proportional loading.
-            <ul>
-                <li><strong>von Mises:</strong> equivalent stress from distortion energy; simple, but does not separate opening and shear mechanisms.</li>
-                <li><strong>Tresca:</strong> equivalent stress from the maximum shear stress; simple and conservative.</li>
-                <li><strong>Sines:</strong> alternating equivalent stress combined with mean hydrostatic stress.</li>
-                <li><strong>Crossland:</strong> alternating equivalent stress combined with maximum hydrostatic stress.</li>
-                <li><strong>Findley:</strong> critical-plane method; shear-stress amplitude plus a weighted maximum normal stress on the plane.</li>
-            </ul>
-        </li>
-        <li><strong>Strain-based methods</strong>: Uses strain tensors to evaluate fatigue damage; preferred for low-cycle fatigue, where local yielding is significant. Critical-plane models combine cyclic shear strain with normal strain or stress to capture slip, crack opening, and surface effects. The appropriate method depends on the material, loading state, stress concentration, and whether the proportional or non-proportional response is dominant.
-            <ul>
-                <li><strong>Brown-Miller:</strong> shear-strain amplitude plus a weighted normal-strain amplitude on the critical plane.</li>
-                <li><strong>Fatemi-Socie:</strong> shear-strain amplitude scaled by maximum normal stress relative to yield strength; captures crack-face friction and opening.</li>
-                <li><strong>Smith-Watson-Topper (SWT):</strong> normal strain amplitude times maximum normal stress; suited to tensile-dominated (Mode I) cracking.</li>
-                <li><strong>Wang-Brown:</strong> extends Brown-Miller with a mean-stress correction, mainly for non-proportional loading.</li>
-            </ul>
-        </li>
-    </ul>
-
     <h2 id="analysis-flow">Analysis workflow</h2>
     <style>
         .flow { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; margin: 1em auto; }
@@ -98,8 +76,8 @@
         <div class="step decision">Elastic, high-cycle response?</div>
         <div class="arrow">&rarr;</div>
         <div class="branch">
-            <div class="step"><strong>Yes:</strong> stress-based parameter (e.g. Findley)</div>
-            <div class="step"><strong>No:</strong> strain-based parameter (e.g. Fatemi-Socie)</div>
+            <div class="step"><strong>Yes:</strong> stress-based fatigue algorithm </div>
+            <div class="step"><strong>No:</strong> strain-based fatigue algorithm </div>
         </div>
         <div class="arrow">&rarr;</div>
         <div class="step">Evaluate damage parameter on every plane</div>
@@ -108,13 +86,311 @@
         <div class="arrow">&rarr;</div>
         <div class="step">Rainflow-count cycles on the critical plane</div>
         <div class="arrow">&rarr;</div>
-        <div class="step">Find cycles to failure for each cycle from the S-N or strain-life curve</div>
+        <div class="step">Find cycles to failure for each cycle from the SN or strain-life curve</div>
         <div class="arrow">&rarr;</div>
         <div class="step">Sum damage over cycles (Miner's rule)</div>
         <div class="arrow">&rarr;</div>
         <div class="step end">Fatigue life estimate</div>
     </div>
     <p style="text-align: center;"><strong>Figure 4:</strong> Multiaxial fatigue analysis workflow</p>
+
+    <h2 id="multiaxial-fatigue-algorithms">Multiaxial fatigue algorithms</h2>
+    In order to extend conventional stress-life and strain-life approaches to multiaxial stress states, incorporating critical planes or equivalent parameters to represent cyclic normal and shear effects, there are generally two approaches: 
+    <ul>
+        <li><strong>Stress-based methods</strong>: Uses stress tensors to evaluate fatigue damage; usually suitable for high-cycle fatigue, where plastic deformation is negligible. These methods are often useful for nominally elastic, proportional loading.
+            <ul>
+                <li><strong>von Mises:</strong> equivalent stress from distortion energy; simple, but does not separate opening and shear mechanisms.</li>
+                <li><strong>Tresca:</strong> equivalent stress from the maximum shear stress; simple and conservative.</li>
+                <li><strong><a href="#principal-stress-fatigue-algorithm">Principal stress</a>:</strong> uses the maximum principal stress history as an equivalent uniaxial stress; straightforward for proportional loading, but does not capture shear-driven cracking or changing principal directions.</li>
+                <li><strong>Sines:</strong> alternating equivalent stress combined with mean hydrostatic stress.</li>
+                <li><strong>Crossland:</strong> alternating equivalent stress combined with maximum hydrostatic stress.</li>
+                <li><strong>Findley:</strong> critical-plane method; shear-stress amplitude plus a weighted maximum normal stress on the plane.</li>
+            </ul>
+        </li>
+        <li><strong>Strain-based methods</strong>: Uses strain tensors to evaluate fatigue damage; preferred for low-cycle fatigue, where local yielding is significant. Critical-plane models combine cyclic shear strain with normal strain or stress to capture slip, crack opening, and surface effects. The appropriate method depends on the material, loading state, stress concentration, and whether the proportional or non-proportional response is dominant.
+            <ul>
+                <li><strong><a href="#brown-miller-fatigue-algorithm">Brown-Miller</a>:</strong> shear-strain amplitude plus a weighted normal-strain amplitude on the critical plane.</li>
+                <li><strong><a href="#fatemi-socie-fatigue-algorithm">Fatemi-Socie</a>:</strong> shear-strain amplitude scaled by maximum normal stress relative to yield strength; captures crack-face friction and opening.</li>
+                <li><strong>Smith-Watson-Topper (SWT):</strong> normal strain amplitude times maximum normal stress; suited to tensile-dominated (Mode I) cracking.</li>
+                <li><strong>Wang-Brown:</strong> extends Brown-Miller with a mean-stress correction, mainly for non-proportional loading.</li>
+            </ul>
+        </li>
+    </ul>
+    We will discuss about some of these algorithms in detail below.
+
+    <h3 id="principal-stress-fatigue-algorithm">Principal stress Fatigue Algorithm</h3>
+    The principal stress fatigue algorithm is a stress-life method that represents a multiaxial loading history by a uniaxial history based on the maximum principal stress, then estimates fatigue life from the resulting cycles.
+    <p>For demonstration, we have taken a synthetic dataset consisting of 3 stresses ($\sigma_{\mathrm{xx}}$, $\sigma_{\mathrm{yy}}$, $\sigma_{\mathrm{xy}}$) as a function of time:
+    <figure style="text-align: center;">
+        <img src="../images/multiaxial_fatigue_analysis/multi_fatigue_04.png" width="35%" style="display: block; margin: 0 auto;">
+        <figcaption><strong>Figure 5:</strong> Synthetic stress components over time </figcaption>
+    </figure>
+    </p>
+
+    For any time $\mathrm{t}$, the normal and shear stresses on a plane with normal $\mathbf{n}$ are obtained from the stress tensor $\boldsymbol{\sigma}(\mathrm{t})$ as: $\sigma_\mathrm{n}(\mathrm{t}) = \mathbf{n}^{\mathsf{T}}\boldsymbol{\sigma}(\mathrm{t})\mathbf{n}$, $\tau_\mathrm{n}(\mathrm{t}) = \lVert \boldsymbol{\sigma}(\mathrm{t})\mathbf{n}-\sigma_\mathrm{n}(\mathrm{t})\mathbf{n}\rVert$. Based on the requested plane angle, the normal and shear stress variation over time can be plotted as shown below:
+    <figure style="text-align: center;">
+        <img src="../images/multiaxial_fatigue_analysis/multi_fatigue_05.png" width="35%" style="display: block; margin: 0 auto;">
+        <figcaption><strong>Figure 6:</strong> Variation of normal and shear stresses on different planes </figcaption>
+    </figure>
+    <div style="width: max-content; max-width: 100%; overflow-x: auto; margin: 20px 0; border: 1px solid #d0d7de; border-radius: 8px; background: #f6f8fa;">
+    <pre style="margin: 0; padding: 16px; white-space: pre; color: #24292f; font-size: 0.9em; line-height: 1.5;"><code>def calculate_plane_stresses(s_xx, s_yy, s_xy, angles_deg):
+    """
+    Calculates normal (sigma_n) and shear (tau_ns) stresses for an array of angles (in degrees)
+    given stress components s_xx, s_yy, and s_xy.
+    """
+    angles_rad = np.radians(angles_deg)
+    s_xx = np.array(s_xx)
+    s_yy = np.array(s_yy)
+    s_xy = np.array(s_xy)
+    # Analytical stress transformation equations
+    sigma_n = (s_xx + s_yy) / 2.0 + ((s_xx - s_yy) / 2.0) * np.cos(2.0 * angles_rad) + s_xy * np.sin(2.0 * angles_rad)
+    tau_ns = -((s_xx - s_yy) / 2.0) * np.sin(2.0 * angles_rad) + s_xy * np.cos(2.0 * angles_rad)
+    return sigma_n, tau_ns</code></pre>
+    </div>
+
+    For each angle $\theta_\mathrm{k}=0^\circ,5^\circ,\ldots,180^\circ$, the in-plane stress components are resolved into normal stress:
+    $$\sigma_\mathrm{n}(\theta,\mathrm{t})=\frac{\sigma_{\mathrm{xx}}(t)+\sigma_{\mathrm{yy}}(\mathrm{t})}{2}+\frac{\sigma_{\mathrm{xx}}(\mathrm{t})-\sigma_{\mathrm{yy}}(\mathrm{t})}{2}\cos(2\theta)+\sigma_{\mathrm{xy}}(\mathrm{t})\sin(2\theta)$$ 
+    The algorithm then processes the normal-stress history for each candidate plane. Although the stress transformation also produces shear histories, they do not enter this function's damage calculation. On each plane, damage is calculated from the normal-stress history using Rainflow counting. From the counted cycles, the algorithm applies a mean-stress correction and uses the SN curve to estimate the number of cycles to failure for each cycle. The damage contributions from all cycles are summed to give the total damage for that plane. The plane angle with the largest summed damage is the critical plane and the maximum damage encountered in the critical plane is noted.
+    <figure style="text-align: center;">
+        <img src="../images/multiaxial_fatigue_analysis/multi_fatigue_06.png" width="50%" style="display: block; margin: 0 auto;">
+        <figcaption><strong>Figure 7:</strong> Variation of cumulative damage across different planes </figcaption>
+    </figure>
+    At any time point, it can be estimated which plane is most likely to initiate a crack and the corresponding stress state on that plane.
+    <figure style="text-align: center;">
+        <img src="../images/multiaxial_fatigue_analysis/multi_fatigue_07.png" width="50%" style="display: block; margin: 0 auto;">
+        <figcaption><strong>Figure 8:</strong> Critical plane and stress state </figcaption>
+    </figure>
+
+    <div style="max-width: 800px; margin: 20px 0; border: 1px solid #d0d7de; border-radius: 8px; background: #f6f8fa;">
+    <pre style="margin: 0; padding: 16px; white-space: pre-wrap; color: #24292f; font-size: 0.9em; line-height: 1.5;"><code>def damage_principal_stress(angles, normal_stresses, shear_stresses, material_props):
+    """
+    Identifies the critical damage plane using a Principal Stress-based damage criterion
+    combined with cycle counting on the resolved stresses.
+    """
+    E = material_props['E']
+    sigma_f_prime = material_props['sigma_f_prime']
+    b = material_props['b']
+    epsilon_f_prime = material_props['epsilon_f_prime']
+    c = material_props['c']
+    filter_threshold = 5.0
+    plane_damages = []
+    # Recalculate stress histories to ensure they are available
+    angles_list = list(np.arange(0, 181, 5))
+    for idx, theta in enumerate(angles_list):
+        # For each plane, we evaluate the normal stress history under principal stress fatigue
+        # Standard uniaxial/normal stress fatigue life relation is used per cycle of normal stress
+        sigma_n_history = np.array(normal_stresses[idx])
+        # Filter and extract cycles for the Normal Stress history on this plane
+        filtered_sigma = hysteresis_filter(sigma_n_history, filter_threshold)
+        extrema_sigma = peak_valley_filter(filtered_sigma)
+        cycles = cycle_counting(extrema_sigma)
+        total_damage = 0.0
+        for sigma_range, sigma_mean in cycles:
+            sigma_amplitude = sigma_range / 2.0
+            # Soderberg/Morrow type correction for mean normal stress in principal stress fatigue
+            # Target amplitude corrected for mean stress
+            target_amplitude = sigma_amplitude / (1.0 - (sigma_mean / (sigma_f_prime + 1e-9)))
+            if target_amplitude <= 0:
+                continue
+            # Solve for 2N_f using standard strain-life / Coffin-Manson relation since we have E
+            # target = (sigma_f_prime/E)*(2N_f)^b + epsilon_f_prime*(2N_f)^c
+            target_strain_amplitude = target_amplitude / E
+            low_reversals, high_reversals = 1.0, 1e20
+            for _ in range(50):
+                mid_reversals = (low_reversals * high_reversals) ** 0.5
+                est_val = (sigma_f_prime / E) * (mid_reversals ** b) + epsilon_f_prime * (mid_reversals ** c)
+                if est_val > target_strain_amplitude:
+                    low_reversals = mid_reversals
+                else:
+                    high_reversals = mid_reversals
+            solved_reversals = (low_reversals + high_reversals) / 2.0
+            N_f = solved_reversals / 2.0
+            cycle_damage = 1.0 / N_f if N_f > 0 else 0.0
+            total_damage += cycle_damage
+        plane_damages.append(total_damage)
+    critical_idx = np.argmax(plane_damages)
+    critical_angle = angles_list[critical_idx]
+    max_damage = plane_damages[critical_idx]
+    return critical_angle, max_damage, plane_damages</code></pre>
+    </div>
+    
+    For rainflow cycle $i$, let $\sigma_{\max,\mathrm{i}}$ and $\sigma_{\min,\mathrm{i}}$ be its maximum and minimum normal stresses. Its stress amplitude and mean stress are $\sigma_{\mathrm{a,i}}=(\sigma_{\max,\mathrm{i}}-\sigma_{\min,\mathrm{i}})/2$ and $\sigma_{\mathrm{m,i}}=(\sigma_{\max,\mathrm{i}}+\sigma_{\min,\mathrm{i}})/2$. The function applies the Morrow-type correction $\sigma_{\mathrm{a,i}}^{\mathrm{corr}}=\frac{\sigma_{\mathrm{a,i}}}{1-\sigma_{\mathrm{m,i}}/(\sigma_\mathrm{f}'+10^{-9})}$, where $\sigma_\mathrm{f}'$ is the fatigue strength coefficient; cycles with $\sigma_{\mathrm{a,i}}^{\mathrm{corr}}\leq0$ are excluded.
+    
+    <h3 id="fatemi-socie-fatigue-algorithm">Fatemi-Socie Fatigue Algorithm</h3>
+    The Fatemi-Socie method is a critical-plane fatigue criterion: it combines cyclic shear strain, which drives slip, with tensile normal stress, which promotes crack opening.
+
+    <p>In this algorithm, the candidate planes are fixed at $\theta_{\mathrm{j}}=0^\circ,5^\circ,\ldots,180^\circ$. At each plane, the corresponding normal and shear-stress histories are taken from the input arrays. The shear history is rainflow-counted. For each counted cycle $\mathrm{i}$, the shear range $\Delta\tau_{\mathrm{ij}}$ gives the amplitude $\tau_{\mathrm{a},\mathrm{ij}}=\Delta\tau_{\mathrm{ij}}/2$ and the elastic shear-strain amplitude $\gamma_{\mathrm{a},\mathrm{ij}}=\tau_{\mathrm{a},\mathrm{ij}}/\mathrm{G}$, where $\mathrm{G}=\mathrm{E}/[2(1+\nu)]$. The cycle mean returned by the counter is not used. <br>
+
+    The normal-stress history on plane $\mathrm{j}$ supplies $\sigma_{\mathrm{n,max},\mathrm{j}}=\max_\mathrm{t}\sigma_{\mathrm{n},\mathrm{j}}(\mathrm{t})$. This is the maximum over the entire history, not a cycle-specific maximum, and is shared by all shear cycles on that plane. The Fatemi-Socie parameter for cycle $\mathrm{i}$ is $\mathrm{P}_{\mathrm{FS},\mathrm{ij}}=\gamma_{\mathrm{a},\mathrm{ij}}\left(1+\mathrm{k}_{\mathrm{FS}}\frac{\sigma_{\mathrm{n,max},\mathrm{j}}}{\sigma_{\mathrm{y}}}\right)$, where $k_{\mathrm{FS}}$ is the normal-stress sensitivity factor (default $0.3$) and $\sigma_{\mathrm{y}}$ is the yield strength. Cycles with $\mathrm{P}_{\mathrm{FS},\mathrm{ij}}\leq0$ are skipped. The axial fatigue properties are converted to approximate shear properties as $\tau_{\mathrm{f}}'=\sigma_{\mathrm{f}}'/\sqrt{3}$ and $\gamma_{\mathrm{f}}'=\sqrt{3}\,\varepsilon_{\mathrm{f}}'$. The life is found by solving $\mathrm{P}_{\mathrm{FS},\mathrm{ij}}=\frac{\tau_{\mathrm{f}}'}{\mathrm{G}}(2\mathrm{N}_{\mathrm{f},\mathrm{ij}})^\mathrm{b}+\gamma_{\mathrm{f}}'(2\mathrm{N}_{\mathrm{f},\mathrm{ij}})^\mathrm{c}$ for reversals to failure with 50 geometric-bisection iterations over $[1,10^{20}]$; the solved reversals are divided by two to obtain cycles to failure $\mathrm{N}_{\mathrm{f},\mathrm{ij}}$. <br>
+
+    Each accepted cycle contributes $1/\mathrm{N}_{\mathrm{f},\mathrm{ij}}$ to its plane's damage, giving $\mathrm{D}_{\mathrm{j}}=\sum_{\mathrm{i}}1/\mathrm{N}_{\mathrm{f},\mathrm{ij}}$. The critical plane is the grid angle with the greatest accumulated damage, $\mathrm{j}^{*}=\operatorname*{arg\,max}_{\mathrm{j}}\mathrm{D}_{\mathrm{j}}$.
+    </p>
+
+    For the synthetic dataset, the cumulative damage on each candidate plane is shown below:
+    <figure style="text-align: center;">
+        <img src="../images/multiaxial_fatigue_analysis/multi_fatigue_08.png" width="50%" style="display: block; margin: 0 auto;">
+        <figcaption><strong>Figure 9:</strong> Variation of cumulative damage across different planes </figcaption>
+    </figure>
+    At any time point, it can be estimated which plane is most likely to initiate a crack and the corresponding stress state on that plane.
+    <figure style="text-align: center;">
+        <img src="../images/multiaxial_fatigue_analysis/multi_fatigue_09.png" width="50%" style="display: block; margin: 0 auto;">
+        <figcaption><strong>Figure 10:</strong> Critical plane and stress state </figcaption>
+    </figure>
+
+    <div style="max-width: 900px; margin: 20px 0; border: 1px solid #d0d7de; border-radius: 8px; background: #f6f8fa;">
+    <pre style="margin: 0; padding: 16px; white-space: pre-wrap; color: #24292f; font-size: 0.9em; line-height: 1.5;"><code>def damage_fatemi_socie(angles, normal_stresses, shear_stresses, material_props, k_fs=0.3, sigma_y=350.0):
+    """
+    Identifies the critical damage plane using the Fatemi-Socie (FS) shear-based damage criterion
+    combined with cycle counting on the resolved shear stresses.
+    FS Parameter = gamma_max * (1 + k_fs * sigma_n_max / sigma_y)
+    Where:
+      - gamma_max is the maximum shear strain range (approximated here elastically as tau_range * (1 + nu) / E)
+      - sigma_n_max is the peak normal stress acting on that plane during the cycle
+      - k_fs is a material sensitivity factor
+      - sigma_y is the yield strength of the material
+    """
+    E = material_props['E']
+    nu = material_props['nu']
+    sigma_f_prime = material_props['sigma_f_prime']
+    b = material_props['b']
+    epsilon_f_prime = material_props['epsilon_f_prime']
+    c = material_props['c']
+    # Shear-life parameters approximated from axial parameters
+    tau_f_prime = sigma_f_prime / np.sqrt(3.0)
+    gamma_f_prime = np.sqrt(3.0) * epsilon_f_prime
+    G = E / (2.0 * (1.0 + nu))
+    filter_threshold = 5.0
+    plane_damages = []
+    angles_list = list(np.arange(0, 181, 5))
+    for idx, theta in enumerate(angles_list):
+        sigma_n_history = np.array(normal_stresses[idx])
+        tau_ns_history = np.array(shear_stresses[idx])
+        # Filter and extract cycles for the Shear Stress history on this plane
+        filtered_tau = hysteresis_filter(tau_ns_history, filter_threshold)
+        extrema_tau = peak_valley_filter(filtered_tau)
+        cycles = cycle_counting(extrema_tau)
+        total_damage = 0.0
+        for tau_range, tau_mean in cycles:
+            tau_amplitude = tau_range / 2.0
+            # Convert elastic shear stress amplitude to shear strain amplitude (gamma_a_elastic)
+            gamma_a_elastic = tau_amplitude / G
+            # Find maximum normal stress acting on this plane during the cycle
+            # For simplicity in simplified cycle counting, we approximate it using the peak normal stress of the history
+            sigma_n_max = np.max(sigma_n_history)
+            # Fatemi-Socie parameter computation
+            fs_parameter = gamma_a_elastic * (1.0 + k_fs * sigma_n_max / sigma_y)
+            if fs_parameter <= 0:
+                continue
+            # Solve for 2N_f using Coffin-Manson shear-life relation:
+            # fs_parameter = (tau_f_prime / G) * (2N_f)^b + gamma_f_prime * (2N_f)^c
+            low_reversals, high_reversals = 1.0, 1e20
+            for _ in range(50):
+                mid_reversals = (low_reversals * high_reversals) ** 0.5
+                est_val = (tau_f_prime / G) * (mid_reversals ** b) + gamma_f_prime * (mid_reversals ** c)
+                if est_val > fs_parameter:
+                    low_reversals = mid_reversals
+                else:
+                    high_reversals = mid_reversals
+            solved_reversals = (low_reversals + high_reversals) / 2.0
+            N_f = solved_reversals / 2.0
+            cycle_damage = 1.0 / N_f if N_f > 0 else 0.0
+            total_damage += cycle_damage
+        plane_damages.append(total_damage)
+    critical_idx = np.argmax(plane_damages)
+    critical_angle = angles_list[critical_idx]
+    max_damage = plane_damages[critical_idx]
+    return critical_angle, max_damage, plane_damages</code></pre>
+    </div>
+
+    <h3 id="brown-miller-fatigue-algorithm">Brown-Miller Fatigue Algorithm</h3>
+
+    The Brown-Miller criterion estimates fatigue damage on candidate planes by combining the cyclic shear-strain amplitude, associated with slip, with a weighted normal-strain amplitude, associated with crack opening.
+    
+    <p>The plane grid is $\theta_{\mathrm{j}}=0^\circ,5^\circ,\ldots,180^\circ$. At each plane, the shear-stress history is rainflow-counted. For cycle $\mathrm{i}$, the shear-stress range $\Delta\tau_{\mathrm{ij}}$ gives amplitude $\tau_{\mathrm{a},\mathrm{ij}}=\Delta\tau_{\mathrm{ij}}/2$ and shear-strain amplitude $\gamma_{\mathrm{a},\mathrm{ij}}=\tau_{\mathrm{a},\mathrm{ij}}/G$, where $G=E/[2(1+\nu)]$. The normal-strain amplitude is approximated using the full-history normal and shear-stress ranges on the plane. With $\Delta\sigma_{\mathrm{n,j}}=\max_\mathrm{t}\sigma_{\mathrm{n,j}}(\mathrm{t})-\min_\mathrm{t}\sigma_{\mathrm{n,j}}(\mathrm{t})$ and $\tau_{\mathrm{abs,max,j}}=\max_\mathrm{t}|\tau_{\mathrm{j}}(\mathrm{t})|$, the cycle estimate is $\sigma_{\mathrm{a,n},\mathrm{ij}}=\frac{\Delta\sigma_{\mathrm{n,j}}}{2}\frac{\tau_{\mathrm{a},\mathrm{ij}}}{\tau_{\mathrm{abs,max,j}}+10^{-9}}$, then $\varepsilon_{\mathrm{a,n},\mathrm{ij}}=\sigma_{\mathrm{a,n},\mathrm{ij}}/\mathrm{E}$. Thus the cycle's shear amplitude scales the full-history normal range; the normal range is not extracted from the time interval of that individual cycle. The Brown-Miller parameter is $\mathrm{P}_{\mathrm{BM},\mathrm{ij}}=\gamma_{\mathrm{a},\mathrm{ij}}+\mathrm{S}\varepsilon_{\mathrm{a,n},\mathrm{ij}}$, where $\mathrm{S}$ is a material weighting factor (default $1.0$). Cycles with $\mathrm{P}_{\mathrm{BM},\mathrm{ij}}\leq0$ are excluded. For each remaining cycle, life is estimated by solving $\mathrm{P}_{\mathrm{BM},\mathrm{ij}}=1.65\frac{\sigma_{\mathrm{f}}'}{\mathrm{E}}(2\mathrm{N}_{\mathrm{f},\mathrm{ij}})^\mathrm{b}+1.75\varepsilon_{\mathrm{f}}'(2\mathrm{N}_{\mathrm{f},\mathrm{ij}})^\mathrm{c}$ for reversals to failure. The solution uses 50 geometric-bisection iterations over $[1,10^{20}]$; dividing the solved reversals by two gives cycles to failure $\mathrm{N}_{\mathrm{f},\mathrm{ij}}$. Each cycle contributes $1/\mathrm{N}_{\mathrm{f},\mathrm{ij}}$ to plane damage, $\mathrm{D}_{\mathrm{j}}=\sum_{\mathrm{i}}1/N_{\mathrm{f},\mathrm{ij}}$. The critical plane is the grid angle with maximum accumulated damage: $\mathrm{j}^{*}=\operatorname*{arg\,max}_{\mathrm{j}}D_{\mathrm{j}}$. The normal and shear-stress histories must be ordered to match the fixed plane grid; the shear-cycle mean is not used.
+    </p>
+
+    For the synthetic dataset, the cumulative damage on each candidate plane is shown below:
+    <figure style="text-align: center;">
+        <img src="../images/multiaxial_fatigue_analysis/multi_fatigue_10.png" width="50%" style="display: block; margin: 0 auto;">
+        <figcaption><strong>Figure 11:</strong> Variation of cumulative damage across different planes </figcaption>
+    </figure>
+    At any time point, it can be estimated which plane is most likely to initiate a crack and the corresponding stress state on that plane.
+    <figure style="text-align: center;">
+        <img src="../images/multiaxial_fatigue_analysis/multi_fatigue_11.png" width="50%" style="display: block; margin: 0 auto;">
+        <figcaption><strong>Figure 12:</strong> Critical plane and stress state </figcaption>
+    </figure>
+
+    <div style="max-width: 900px; margin: 20px 0; border: 1px solid #d0d7de; border-radius: 8px; background: #f6f8fa;">
+    <pre style="margin: 0; padding: 16px; white-space: pre-wrap; color: #24292f; font-size: 0.9em; line-height: 1.5;"><code>def damage_brown_miller(angles, normal_stresses, shear_stresses, material_props):
+    """
+    Identifies the critical damage plane using the Brown-Miller (BM) shear-normal strain-based damage criterion
+    combined with cycle counting on the resolved shear strain/stress history.
+    Brown-Miller Parameter = gamma_a + S * epsilon_a_n
+    Where:
+      - gamma_a is the shear strain amplitude on the plane (tau_a / G)
+      - epsilon_a_n is the normal strain amplitude on the same plane (sigma_a / E)
+      - S is a material parameter (often assumed as 1.0)
+    The fatigue life relation is given by:
+    gamma_a + S * epsilon_a_n = 1.65 * (sigma_f_prime / E) * (2N_f)^b + 1.75 * epsilon_f_prime * (2N_f)^c
+    """
+    E = material_props['E']
+    nu = material_props['nu']
+    sigma_f_prime = material_props['sigma_f_prime']
+    b = material_props['b']
+    epsilon_f_prime = material_props['epsilon_f_prime']
+    c = material_props['c']
+    S = material_props.get('S', 1.0)
+    # Shear modulus
+    G = E / (2.0 * (1.0 + nu))
+    filter_threshold = 5.0
+    plane_damages = []
+    angles_list = list(np.arange(0, 181, 5))
+    for idx, theta in enumerate(angles_list):
+        sigma_n_history = np.array(normal_stresses[idx])
+        tau_ns_history = np.array(shear_stresses[idx])
+        # Filter and extract cycles using the Shear Stress history on this plane
+        filtered_tau = hysteresis_filter(tau_ns_history, filter_threshold)
+        extrema_tau = peak_valley_filter(filtered_tau)
+        cycles = cycle_counting(extrema_tau)
+        total_damage = 0.0
+        for tau_range, tau_mean in cycles:
+            tau_amplitude = tau_range / 2.0
+            gamma_a = tau_amplitude / G
+            # We find the corresponding normal stress amplitude acting on this plane
+            # Approximated from the normal stress range matching the cycle timeline (here simplified via scaling)
+            sigma_n_range = np.max(sigma_n_history) - np.min(sigma_n_history)
+            sigma_n_amplitude = (sigma_n_range / 2.0) * (tau_amplitude / (np.max(np.abs(tau_ns_history)) + 1e-9))
+            epsilon_a_n = sigma_n_amplitude / E
+            # Brown-Miller Parameter
+            bm_parameter = gamma_a + S * epsilon_a_n
+            if bm_parameter <= 0:
+                continue
+            # Solve for 2N_f using Brown-Miller strain-life formulation:
+            # bm_parameter = 1.65 * (sigma_f_prime / E) * (2N_f)^b + 1.75 * epsilon_f_prime * (2N_f)^c
+            low_reversals, high_reversals = 1.0, 1e20
+            for _ in range(50):
+                mid_reversals = (low_reversals * high_reversals) ** 0.5
+                est_val = 1.65 * (sigma_f_prime / E) * (mid_reversals ** b) + 1.75 * epsilon_f_prime * (mid_reversals ** c)
+                if est_val > bm_parameter:
+                    low_reversals = mid_reversals
+                else:
+                    high_reversals = mid_reversals
+            solved_reversals = (low_reversals + high_reversals) / 2.0
+            N_f = solved_reversals / 2.0
+            cycle_damage = 1.0 / N_f if N_f > 0 else 0.0
+            total_damage += cycle_damage
+        plane_damages.append(total_damage)
+    critical_idx = np.argmax(plane_damages)
+    critical_angle = angles_list[critical_idx]
+    max_damage = plane_damages[critical_idx]
+    return critical_angle, max_damage, plane_damages</code></pre>
+    </div>
+
+    <p> <em>Note on damage magnitude:</em> Brown-Miller damage can exceed the other criteria because its parameter adds the positive normal-strain amplitude to the shear-strain amplitude, and the nonlinear strain-life relation can make the resulting life $\mathrm{N}_{\mathrm{f}}$ much shorter. Here, the normal-strain estimate scales the full-history normal-stress range by each shear-cycle amplitude rather than using a cycle-matched normal range, which can further increase the parameter for some histories. However, please consider that damage totals from different criteria are not directly comparable unless their life relations, material calibrations, and counted cycles are consistent; comparing $\gamma_{\mathrm{a}}$, $\varepsilon_{\mathrm{a,n}}$, $\mathrm{P}_{\mathrm{BM}}$, and $\mathrm{N}_{\mathrm{f}}$ cycle by cycle, or temporarily setting $\mathrm{S}=0$, helps identify the source of the increase. </p>
+
+    <p>
+        A jupyter notebook document on the discussed fatigue algorithms are uploaded here: <a href="multiaxial_fatigue_analysis.ipynb" target="_blank">multiaxial_fatigue_analysis.ipynb</a>.
+    </p>
 
     <hr>
     <p>&copy; Sayan Batabyal - 2026</p>
