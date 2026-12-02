@@ -62,10 +62,59 @@
     <h2 id="multiaxial-fatigue-algorithms">Multiaxial fatigue algorithms</h2>
     In order to extend conventional stress-life and strain-life approaches to multiaxial stress states, incorporating critical planes or equivalent parameters to represent cyclic normal and shear effects, there are generally two approaches: 
     <ul>
-        <li><strong>Stress-based methods</strong>: Uses stress tensors to evaluate fatigue damage; usually suitable for high-cycle fatigue, where plastic deformation is negligible. Equivalent-stress approaches, such as von Mises or Tresca, are simple, but they may not distinguish opening and shear mechanisms. Criteria that retain the stress tensor, including Sines and Crossland, combine the equivalent alternating stress with hydrostatic or mean stress. The Findley criterion uses critical-plane shear stress together with a normal stress contribution: $\max\left(\frac{\Delta\tau_\mathrm{n}}{2}+\mathrm{k}\,\sigma_{\mathrm{n},\max}\right)$. Here, $\Delta\tau_\mathrm{n}$ is the resolved shear-stress range, $\sigma_{\mathrm{n},\max}$ is the maximum normal stress on the candidate plane, and $\mathrm{k}$ is a material parameter. These methods are often useful for nominally elastic, proportional loading.</li>
-        <li><strong>Strain-based methods</strong>: Uses strain tensors to evaluate fatigue damage; preferred for low-cycle fatigue, where local yielding is significant. Critical-plane models combine cyclic shear strain with normal strain or stress to capture slip, crack opening, and surface effects. Common approaches include the Brown-Miller and Fatemi-Socie parameters: $\mathrm{P}_{\mathrm{BM}}=\frac{\Delta\gamma}{2}+s\,\frac{\Delta\epsilon_\mathrm{n}}{2}$ , $\mathrm{P}_{\mathrm{FS}}=\frac{\Delta\gamma}{2}\left(1+\mathrm{k}\frac{\sigma_{\mathrm{n},\max}}{\sigma_\mathrm{y}}\right).$ Here, $\Delta\gamma/2$ is the shear-strain amplitude, $\Delta\epsilon_\mathrm{n}/2$ is the normal-strain amplitude, $\sigma_{\mathrm{n},\max}$ is the maximum normal stress, and $\mathrm{s}$ and $\mathrm{k}$ are material parameters. The appropriate method depends on the material, loading state, stress concentration, and whether the proportional or non-proportional response is dominant.</li>
+        <li><strong>Stress-based methods</strong>: Uses stress tensors to evaluate fatigue damage; usually suitable for high-cycle fatigue, where plastic deformation is negligible. These methods are often useful for nominally elastic, proportional loading.
+            <ul>
+                <li><strong>von Mises:</strong> equivalent stress from distortion energy; simple, but does not separate opening and shear mechanisms.</li>
+                <li><strong>Tresca:</strong> equivalent stress from the maximum shear stress; simple and conservative.</li>
+                <li><strong>Sines:</strong> alternating equivalent stress combined with mean hydrostatic stress.</li>
+                <li><strong>Crossland:</strong> alternating equivalent stress combined with maximum hydrostatic stress.</li>
+                <li><strong>Findley:</strong> critical-plane method; shear-stress amplitude plus a weighted maximum normal stress on the plane.</li>
+            </ul>
+        </li>
+        <li><strong>Strain-based methods</strong>: Uses strain tensors to evaluate fatigue damage; preferred for low-cycle fatigue, where local yielding is significant. Critical-plane models combine cyclic shear strain with normal strain or stress to capture slip, crack opening, and surface effects. The appropriate method depends on the material, loading state, stress concentration, and whether the proportional or non-proportional response is dominant.
+            <ul>
+                <li><strong>Brown-Miller:</strong> shear-strain amplitude plus a weighted normal-strain amplitude on the critical plane.</li>
+                <li><strong>Fatemi-Socie:</strong> shear-strain amplitude scaled by maximum normal stress relative to yield strength; captures crack-face friction and opening.</li>
+                <li><strong>Smith-Watson-Topper (SWT):</strong> normal strain amplitude times maximum normal stress; suited to tensile-dominated (Mode I) cracking.</li>
+                <li><strong>Wang-Brown:</strong> extends Brown-Miller with a mean-stress correction, mainly for non-proportional loading.</li>
+            </ul>
+        </li>
     </ul>
 
+    <h2 id="analysis-flow">Analysis workflow</h2>
+    <style>
+        .flow { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; margin: 1em auto; }
+        .flow .step { border: 1.5px solid #444; border-radius: 6px; padding: 8px 10px; text-align: center; background: #f4f7fb; width: 130px; box-sizing: border-box; font-size: 0.9em; }
+        .flow .decision { background: #fff6e0; }
+        .flow .end { border-radius: 20px; background: #e6f4ea; }
+        .flow .arrow { font-size: 1.3em; line-height: 1.2; color: #444; }
+        .flow .branch { display: flex; flex-direction: column; gap: 6px; }
+    </style>
+    <div class="flow">
+        <div class="step end">Stress tensor time history</div>
+        <div class="arrow">&rarr;</div>
+        <div class="step">Resolve normal and shear stress on each candidate plane</div>
+        <div class="arrow">&rarr;</div>
+        <div class="step decision">Elastic, high-cycle response?</div>
+        <div class="arrow">&rarr;</div>
+        <div class="branch">
+            <div class="step"><strong>Yes:</strong> stress-based parameter (e.g. Findley)</div>
+            <div class="step"><strong>No:</strong> strain-based parameter (e.g. Fatemi-Socie)</div>
+        </div>
+        <div class="arrow">&rarr;</div>
+        <div class="step">Evaluate damage parameter on every plane</div>
+        <div class="arrow">&rarr;</div>
+        <div class="step">Select critical plane (highest damage)</div>
+        <div class="arrow">&rarr;</div>
+        <div class="step">Rainflow-count cycles on the critical plane</div>
+        <div class="arrow">&rarr;</div>
+        <div class="step">Find cycles to failure for each cycle from the S-N or strain-life curve</div>
+        <div class="arrow">&rarr;</div>
+        <div class="step">Sum damage over cycles (Miner's rule)</div>
+        <div class="arrow">&rarr;</div>
+        <div class="step end">Fatigue life estimate</div>
+    </div>
+    <p style="text-align: center;"><strong>Figure 4:</strong> Multiaxial fatigue analysis workflow</p>
 
     <hr>
     <p>&copy; Sayan Batabyal - 2026</p>
